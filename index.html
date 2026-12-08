@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reel Preview</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #fafafa;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 390px;
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px #0001;
+}
+
+h2 {
+    text-align: center;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+
+label {
+    display: block;
+    margin-top: 17px;
+    font-size: 14px;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #315ee8;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    margin-top: 20px;
+    cursor: pointer;
+}
+
+.notice {
+    font-size: 11px;
+    color: #666;
+    line-height: 1.4;
+    margin-top: 12px;
+}
+
+.hidden {
+    display: none;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+td, th {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+.dashboard {
+    max-width: 650px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- VISITOR PAGE -->
+
+<div class="container" id="visitor">
+
+<section id="preview">
+
+<h2>Instagram Reel Preview</h2>
+
+<p>Continue to view the shared Reel.</p>
+
+<button onclick="showForm()">
+Continue
+</button>
+
+</section>
+
+
+<section id="login" class="hidden">
+
+<h2>Demo Sign In</h2>
+
+<form id="demoForm">
+
+<label>Username</label>
+
+<input
+type="text"
+id="username"
+placeholder="Enter fictional username"
+maxlength="40"
+required
+>
+
+<label>Dummy Password</label>
+
+<input
+type="password"
+id="dummyPassword"
+placeholder="Enter dummy password only"
+required
+>
+
+<p class="notice">
+This is a demonstration. Your fictional username and
+form submission status will be recorded. Do not enter
+real account credentials. Passwords are never collected.
+</p>
+
+<label>
+<input type="checkbox" id="consent" required
+style="width:auto">
+I agree to submit my demo username.
+</label>
+
+<button type="submit">
+Continue to Reel
+</button>
+
+</form>
+
+</section>
+
+</div>
+
+
+<!-- ADMIN DASHBOARD -->
+
+<div class="container dashboard hidden" id="admin">
+
+<h2>Admin Dashboard</h2>
+
+<p>Total Clicks: <b id="clickCount">0</b></p>
+
+<p>Form Submissions: <b id="submitCount">0</b></p>
+
+<h3>Visitor Activity</h3>
+
+<div style="overflow-x:auto">
+
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Event</th>
+<th>Username</th>
+</tr>
+</thead>
+
+<tbody id="records"></tbody>
+
+</table>
+
+</div>
+
+<button onclick="exportData()">Export CSV</button>
+
+<button onclick="clearData()">Clear Data</button>
+
+</div>
+
+
+<script>
+
+const REEL_URL =
+"https://www.instagram.com/reels/";
+
+const KEY = "reelDemoRecords";
+
+function getData() {
+
+return JSON.parse(localStorage.getItem(KEY) || "[]");
+
+}
+
+function saveData(event, username = "") {
+
+const data = getData();
+
+data.push({
+time: new Date().toLocaleString(),
+event: event,
+username: username
+});
+
+localStorage.setItem(KEY, JSON.stringify(data));
+
+}
+
+
+// Check admin mode
+
+const params = new URLSearchParams(location.search);
+
+if (params.get("admin") === "1") {
+
+document.getElementById("visitor").classList.add("hidden");
+
+document.getElementById("admin").classList.remove("hidden");
+
+showDashboard();
+
+} else {
+
+saveData("Link Opened");
+
+}
+
+
+// Show form
+
+function showForm() {
+
+document.getElementById("preview").classList.add("hidden");
+
+document.getElementById("login").classList.remove("hidden");
+
+}
+
+
+// Handle form submission
+
+document.getElementById("demoForm").addEventListener(
+"submit", function(e) {
+
+e.preventDefault();
+
+if (!document.getElementById("consent").checked) {
+alert("Please confirm your consent.");
+return;
+}
+
+const username =
+document.getElementById("username").value.trim();
+
+if (!username) return;
+
+// Never read or store the password field.
+saveData("Form Submitted", username);
+
+// Redirect to the original Reel
+window.location.href = REEL_URL;
+
+});
+
+
+// Dashboard
+
+function showDashboard() {
+
+const data = getData();
+
+document.getElementById("clickCount").textContent =
+data.filter(x => x.event === "Link Opened").length;
+
+document.getElementById("submitCount").textContent =
+data.filter(x => x.event === "Form Submitted").length;
+
+const tbody = document.getElementById("records");
+
+tbody.innerHTML = "";
+
+data.forEach(x => {
+
+const tr = document.createElement("tr");
+
+[x.time, x.event, x.username || "-"].forEach(value => {
+
+const td = document.createElement("td");
+
+td.textContent = value;
+
+tr.appendChild(td);
+
+});
+
+tbody.appendChild(tr);
+
+});
+
+}
+
+
+// CSV Export
+
+function exportData() {
+
+const data = getData();
+
+const rows = [
+["Time", "Event", "Username"],
+...data.map(x => [x.time, x.event, x.username])
+];
+
+const csv = rows.map(row =>
+row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")
+).join("\n");
+
+const blob = new Blob([csv], {type: "text/csv"});
+
+const a = document.createElement("a");
+
+a.href = URL.createObjectURL(blob);
+
+a.download = "reel_activity.csv";
+
+a.click();
+
+}
+
+
+// Clear records
+
+function clearData() {
+
+if (confirm("Clear all records?")) {
+
+localStorage.removeItem(KEY);
+
+showDashboard();
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
